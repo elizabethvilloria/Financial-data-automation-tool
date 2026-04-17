@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+
+# Environment and secrets
+.env
+.env.*
+*.pem
+*.key
+*.p12
+credentials*.json
+token*.json
+
+# Local data artifacts
+*.csv
+*.tsv
+*.log
+tmp/
+temp/
+
+# Statement files (recommended not to commit)
+*.pdf
+statements/
+sample-data/private/

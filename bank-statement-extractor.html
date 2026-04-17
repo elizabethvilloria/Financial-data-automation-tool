@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bank Statement Extractor</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --text: #1a1d26;
+      --muted: #5c6370;
+      --border: #e2e5eb;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --zone: #eef2ff;
+      --zone-border: #c7d2fe;
+      --danger: #b91c1c;
+      --success: #047857;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 3rem;
+    }
+    header {
+      margin-bottom: 1.75rem;
+    }
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 650;
+      margin: 0 0 0.35rem;
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .mode-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 0.75rem 1.25rem;
+      margin-bottom: 1.1rem;
+      padding-bottom: 1.1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .mode-row > div {
+      flex: 1 1 14rem;
+      max-width: 22rem;
+    }
+    .mode-row label {
+      margin-bottom: 0.35rem;
+    }
+    .grid {
+      display: grid;
+      gap: 1.25rem;
+    }
+    @media (min-width: 900px) {
+      .grid-top {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.35rem;
+      box-shadow: var(--shadow);
+    }
+    .card h2 {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0 0 1rem;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-bottom: 0.35rem;
+    }
+    input[type="password"],
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 0.55rem 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    input:focus,
+    select:focus {
+      outline: 2px solid rgba(37, 99, 235, 0.25);
+      border-color: var(--accent);
+    }
+    .row {
+      margin-bottom: 0.9rem;
+    }
+    .row:last-child {
+      margin-bottom: 0;
+    }
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.35rem;
+    }
+    .dropzone {
+      border: 2px dashed var(--zone-border);
+      background: var(--zone);
+      border-radius: var(--radius);
+      padding: 2rem 1.25rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: #e8efff;
+    }
+    .dropzone strong {
+      display: block;
+      font-size: 1rem;
+      margin-bottom: 0.35rem;
+    }
+    .dropzone span {
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-top: 1rem;
+    }
+    button {
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+    }
+    button:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    button.secondary {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.secondary:hover:not(:disabled) {
+      background: var(--bg);
+    }
+    #fileInput {
+      display: none;
+    }
+    .log {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.75rem;
+      max-height: 5rem;
+      overflow-y: auto;
+    }
+    .log .err {
+      color: var(--danger);
+    }
+    .log .ok {
+      color: var(--success);
+    }
+    .filters {
+      display: grid;
+      gap: 0.75rem;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      margin-bottom: 1rem;
+    }
+    .table-wrap {
+      overflow: auto;
+      max-height: min(60vh, 520px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    th,
+    td {
+      padding: 0.5rem 0.6rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th {
+      background: #f8f9fb;
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    tbody tr:hover {
+      background: #fafbff;
+    }
+    td.amount {
+      font-variant-numeric: tabular-nums;
+    }
+    .meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+    .empty {
+      text-align: center;
+      padding: 2rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="mode-row">
+        <div>
+          <label for="modeSelect">Mode</label>
+          <select id="modeSelect">
+            <option value="general" selected>General mode</option>
+            <option value="audit">Audit mode</option>
+          </select>
+          <p class="hint" style="margin-top: 0.35rem">
+            General: everyday categories. Audit: bookkeeping-style categories. Switching mode remaps categories in the
+            table; new extracts use the mode selected when you run Extract.
+          </p>
+        </div>
+      </div>
+      <h1>Bank Statement Extractor</h1>
+      <p>
+        Drop PDF statements (Bank of America, Chase, or Caixa). Your API key stays in this browser tab only. Each
+        extract run replaces the table, so queue every PDF you want in one batch before you click Extract.
+      </p>
+    </header>
+
+    <div class="grid grid-top">
+      <div class="card">
+        <h2>API</h2>
+        <div class="row">
+          <label for="apiKey">Anthropic API key</label>
+          <input type="password" id="apiKey" placeholder="sk-ant-api03-…" autocomplete="off" />
+          <p class="hint">Paste your key here each session. It is not uploaded except to Anthropic when you process files.</p>
+        </div>
+        <div class="row">
+          <label>
+            <input type="checkbox" id="rememberKey" />
+            Remember key in this tab (session only)
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Statements</h2>
+        <div class="dropzone" id="dropzone" tabindex="0">
+          <strong>Drop PDF files here</strong>
+          <span>or click to choose files · one or more statements</span>
+        </div>
+        <input type="file" id="fileInput" accept="application/pdf,.pdf" multiple />
+        <div class="actions">
+          <button type="button" id="btnProcess" disabled>Extract transactions</button>
+          <button type="button" class="secondary" id="btnClear">Clear queue</button>
+        </div>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 1.25rem">
+      <h2>Results</h2>
+      <p class="meta" id="meta">No transactions yet.</p>
+      <div class="filters">
+        <div>
+          <label for="fSearch">Search</label>
+          <input type="text" id="fSearch" placeholder="Description, payee…" />
+        </div>
+        <div>
+          <label for="fCategory">Category</label>
+          <select id="fCategory"></select>
+        </div>
+        <div>
+          <label for="fBank">Bank</label>
+          <select id="fBank"></select>
+        </div>
+        <div>
+          <label for="fAccountType">Account type</label>
+          <select id="fAccountType"></select>
+        </div>
+      </div>
+      <div class="actions" style="margin-bottom: 1rem">
+        <button type="button" class="secondary" id="btnResetFilters">Reset filters</button>
+        <button type="button" id="btnCsv" disabled>Download CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Description</th>
+              <th>Payee</th>
+              <th>Money In</th>
+              <th>Money Out</th>
+              <th>Category</th>
+              <th>Account type</th>
+              <th>Bank</th>
+              <th>Acct (4)</th>
+            </tr>
+          </thead>
+          <tbody id="tbody">
+            <tr>
+              <td colspan="9" class="empty">Process at least one PDF to see rows here.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const MODEL = "claude-sonnet-4-20250514";
+      const API_URL = "https://api.anthropic.com/v1/messages";
+
+      const MODE_GENERAL = "general";
+      const MODE_AUDIT = "audit";
+
+      /** Same category vocabulary in General and Audit (required bank labels + your list). Nothing else is valid. */
+      const CATEGORIES = [
+        "Wire In",
+        "Wire Out",
+        "Zelle Transfer",
+        "Bank Fee",
+        "Cash Deposit",
+        "Travel",
+        "Rent",
+        "Taxes",
+        "Groceries",
+        "Food & Dining",
+        "Parts & Materials",
+        "Shopping",
+        "Education",
+        "Professional Services",
+        "Social Security",
+        "Utility Bill",
+        "Legal & Compliance",
+        "Business Equipment & Tools",
+        "Family Transfer",
+        "Transportation",
+        "Software Subscription",
+        "Savings",
+        "Insurance",
+        "Interest",
+        "Health",
+        "Fees & Adjustments",
+        "Workspace & Networking",
+        "Personal Subscription",
+        "Entertainment",
+        "Salary",
+        "Gas",
+        "Shipping Services",
+        "Maintenance",
+        "Personal Care",
+        "Withdrawal",
+        "Website & Domain",
+        "Repayment",
+        "Credit Card Payment",
+        "Other",
+      ];
+      const CATEGORIES_GENERAL = CATEGORIES;
+      const CATEGORIES_AUDIT = CATEGORIES;
+
+      const GENERAL_TO_AUDIT = Object.fromEntries(CATEGORIES.map((c) => [c, c]));
+      const AUDIT_TO_GENERAL = GENERAL_TO_AUDIT;
+
+      const BUSINESS_ACCOUNT_CATEGORIES = [
+        "Wire In",
+        "Wire Out",
+        "Zelle Transfer",
+        "Bank Fee",
+        "Cash Deposit",
+        "Taxes",
+        "Professional Services",
+        "Social Security",
+        "Utility Bill",
+        "Legal & Compliance",
+        "Business Equipment & Tools",
+        "Transportation",
+        "Software Subscription",
+        "Insurance",
+        "Fees & Adjustments",
+        "Workspace & Networking",
+        "Salary",
+        "Gas",
+        "Shipping Services",
+        "Maintenance",
+        "Website & Domain",
+        "Repayment",
+        "Parts & Materials",
+      ];
+      const PERSONAL_ACCOUNT_CATEGORIES = [
+        "Travel",
+        "Rent",
+        "Groceries",
+        "Food & Dining",
+        "Shopping",
+        "Education",
+        "Family Transfer",
+        "Savings",
+        "Interest",
+        "Health",
+        "Personal Subscription",
+        "Entertainment",
+        "Personal Care",
+        "Withdrawal",
+        "Credit Card Payment",
+        "Other",
+      ];
+      const ACCOUNT_TYPES = ["Personal", "Business"];
+
+      const modeSelect = document.getElementById("modeSelect");
+
+      function getMode() {
+        if (!modeSelect) return MODE_GENERAL;
+        return modeSelect.value === MODE_AUDIT ? MODE_AUDIT : MODE_GENERAL;
+      }
+
+      let lastCategoryMode = getMode();
+
+      function getCategories() {
+        return CATEGORIES;
+      }
+
+      function buildExtractionPrompt(mode) {
+        const isAudit = mode === MODE_AUDIT;
+        const categories = CATEGORIES;
+        const modeTitle = isAudit ? "AUDIT MODE (bookkeeping)" : "GENERAL MODE (everyday cashflow)";
+        const explicitList = categories.join(", ");
+        const numberedList = categories.map((c, i) => `${i + 1}. ${c}`).join("\n");
+        const list = categories.map((c) => JSON.stringify(c)).join(", ");
+        const keywordRules = `Mandatory keyword → category (if ANY of these appear in the description, use the listed category — do **not** use "Other"):
+- **Highest priority — overrides every other keyword rule below:** if the description contains **"Payment To Chase Card"**, **"Payment To Card"**, **"Chase Card"**, or **"Credit Card"** (any capitalization) → **"Credit Card Payment"**. Apply this before Zelle, wires, transfers, ATM, fees, and all other mappings.
+- **"Zelle"** → **"Zelle Transfer"**, unless payroll/salary/wages/owner draw/distribution clearly fits → **"Salary"**. Check Zelle **before** generic "transfer from" text (but **after** the credit-card rule above).
+- **"Online Transfer From Chk"**, **"Internal Transfer"**, or **"Transfer From"** (own-account / between your accounts, not Zelle) → **"Savings"**.
+- **"Acorns"** → **"Savings"** (round-ups / investing app) or **"Education"** if clearly tuition-only; default **"Savings"**.
+- **"Wire"**: **"Wire In"** for incoming (WIRE IN, INCOMING WIRE, FED WIRE CREDIT, etc.). **"Wire Out"** for outgoing; if vendor/supplier/invoice/bill pay is clear → **"Repayment"** instead. If direction is unclear, use **type** (Credit vs Debit) with the description.
+
+**"Other"** only when **no** allowed category is a reasonable fit after checking the full closed list, keywords, wires, Zelle, fees, ATM, payroll, and common merchants.`;
+        const categoryRules = `Category rules (critical):
+- Use **only** the exact category strings from the closed list for this request (General and Audit use the **same** list). Do NOT invent labels (no "Intercompany Transfer", "Meals & Entertainment", "Supplier Payment", "Bank Fees" plural, etc.).
+- Choose using **type** (debit/credit, transfer vs purchase) and **description** / memo only — not payee.
+
+${keywordRules}
+
+Mapping hints (examples — all must match an allowed string above):
+- Wires: incoming → **Wire In**; outgoing → **Wire Out** or **Repayment** if paying loan/vendor (use **Credit Card Payment** instead when the credit-card rule above applies).
+- Zelle: **Zelle Transfer**; payroll-like → **Salary**.
+- Chase / generic **credit card** paydown (per highest-priority rule) → **Credit Card Payment**; other loan paydown / vendor ACH → **Repayment**.
+- Transfers between your own Chase/checking/savings → **Savings** (or **Withdrawal** if clearly cash out).
+- Bank service charge, NSF, overdraft, wire fee, monthly fee → **Bank Fee**; generic adjustments → **Fees & Adjustments** when not a standard bank line item fee.
+- ATM cash **deposit** (description has **ATM** and **DEPOSIT**) → **Cash Deposit**; ATM **withdrawal** / cash out → **Withdrawal**.
+- Restaurants / dining → **Food & Dining**; supermarket → **Groceries**; Amazon / retail → **Shopping**; fuel → **Gas**; parking / toll / rideshare → **Transportation**; pharmacy / medical → **Health**; streaming / games → **Entertainment** or **Personal Subscription**; SaaS → **Software Subscription**; landlord → **Rent**; IRS / state → **Taxes**; SSA → **Social Security**; utilities → **Utility Bill**; attorney / compliance → **Legal & Compliance**; tools / hardware → **Business Equipment & Tools** or **Parts & Materials**; shipping carriers → **Shipping Services**; auto repair → **Maintenance**; salon / gym personal → **Personal Care**; hotel / flight → **Travel**; coworking / conference → **Workspace & Networking**; domain / hosting → **Website & Domain**; payroll deposit → **Salary**; interest earned/charged → **Interest**; insurance premium → **Insurance**; family transfer / transfer to relative patterns → **Family Transfer**; tuition / school → **Education**.`;
+        return `You are parsing a consumer or business BANK ACCOUNT PDF statement. The bank may be Bank of America, Chase (JPMorgan Chase), or Caixa (CaixaBank / Caixa Geral de Depósitos, Portugal) — including Portuguese or Spanish text.
+
+=== EXTRACTION MODE (follow strictly) ===
+${modeTitle}
+The ONLY valid values for each transaction's "category" field are the strings listed below — **exact spelling, spacing, and punctuation** — nothing else.
+
+Closed category set for this request (comma-separated):
+${explicitList}
+
+Numbered reference (same strings — pick one per transaction):
+${numberedList}
+
+JSON-escaped list for copy-paste fidelity: ${list}
+=== END MODE BLOCK ===
+
+Read the entire statement and extract EVERY posted / cleared transaction row (debits and credits). Skip summary-only sections if the same rows appear in detail; prefer the detailed transaction list. Include checks, card purchases, transfers, fees, interest, payroll, and deposits when shown as line items.
+
+Return ONLY valid JSON (no markdown fences, no commentary) with this exact shape:
+{
+  "bank": "Bank of America" | "Chase" | "Caixa" | "Unknown",
+  "accountLast4": "1234 or empty string if not found",
+  "transactions": [
+    {
+      "date": "YYYY-MM-DD",
+      "description": "string (use the statement's primary transaction / memo description text)",
+      "payee": "string for display only — you may name a counterparty if obvious, but category MUST NOT be based on this field",
+      "amount": 0.00,
+      "type": "Debit" | "Credit",
+      "category": "one of the allowed categories below",
+      "accountType": "Personal" | "Business",
+      "bank": "same as top-level bank or refined if needed",
+      "accountLast4": "same as top-level or per-row if statement shows it"
+    }
+  ]
+}
+
+${categoryRules}
+
+General rules:
+- amount: use positive numbers. Use type Debit for money out, Credit for money in (match the statement signs).
+- Normalize dates to ISO YYYY-MM-DD. If year is missing, infer from statement period.
+- category MUST be exactly one of the allowed categories above. **Never use "Other"** when the description matches any mandatory keyword rule or any clear example category. Use **"Other" only as a last resort** when nothing in the closed list is a reasonable fit.
+- accountType MUST be "Personal" or "Business" for every row. Infer mainly from description + transaction type (not payee): wires (in/out), Zelle, supplier payments, payroll, bank fees, office/professional/software often Business when wording fits; everyday consumer spend often Personal; when ambiguous, default to "Personal".
+- For Caixa or non-English text, translate description (and payee for display) to clear English when reasonable, but keep original meaning.
+- Do not invent transactions; only rows that appear as transactions in the PDF.
+- If the PDF has no transaction table, return {"bank":"Unknown","accountLast4":"","transactions":[]}`;
+      }
+
+      /** @type {{ date: string, description: string, payee: string, moneyIn: number, moneyOut: number, category: string, accountType: string, bank: string, accountLast4: string }[]} */
+      let allRows = [];
+
+      const dropzone = document.getElementById("dropzone");
+      const fileInput = document.getElementById("fileInput");
+      const btnProcess = document.getElementById("btnProcess");
+      const btnClear = document.getElementById("btnClear");
+      const btnCsv = document.getElementById("btnCsv");
+      const btnResetFilters = document.getElementById("btnResetFilters");
+      const logEl = document.getElementById("log");
+      const tbody = document.getElementById("tbody");
+      const meta = document.getElementById("meta");
+      const apiKeyEl = document.getElementById("apiKey");
+      const rememberKeyEl = document.getElementById("rememberKey");
+      const fSearch = document.getElementById("fSearch");
+      const fCategory = document.getElementById("fCategory");
+      const fBank = document.getElementById("fBank");
+      const fAccountType = document.getElementById("fAccountType");
+
+      /** @type {File[]} */
+      let queue = [];
+
+      function log(msg, cls) {
+        const line = document.createElement("div");
+        if (cls) line.className = cls;
+        line.textContent = msg;
+        logEl.appendChild(line);
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      function clearLog() {
+        logEl.innerHTML = "";
+      }
+
+      function arrayBufferToBase64(buffer) {
+        const bytes = new Uint8Array(buffer);
+        const chunk = 0x8000;
+        let binary = "";
+        for (let i = 0; i < bytes.length; i += chunk) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return btoa(binary);
+      }
+
+      function parseJsonFromAssistant(text) {
+        const trimmed = String(text ?? "").trim();
+        const fence = /^```(?:json)?\s*([\s\S]*?)```$/im;
+        const m = trimmed.match(fence);
+        const fenced = m ? m[1].trim() : trimmed;
+        const extracted = extractJsonBlob(fenced);
+        const candidates = [extracted, fenced].filter(Boolean);
+
+        // Try strict parse first, then progressively apply repairs.
+        for (const candidate of candidates) {
+          const repaired = buildRepairCandidates(candidate);
+          for (const chunk of repaired) {
+            try {
+              return JSON.parse(chunk);
+            } catch (_) {}
+          }
+        }
+
+        throw new Error("Could not parse assistant JSON output after repair attempts.");
+      }
+
+      function extractJsonBlob(s) {
+        const src = String(s ?? "").trim();
+        if (!src) return src;
+        const firstObj = src.indexOf("{");
+        const firstArr = src.indexOf("[");
+        const starts = [firstObj, firstArr].filter((i) => i >= 0);
+        if (!starts.length) return src;
+        const start = Math.min(...starts);
+        const fromStart = src.slice(start);
+        const lastObj = fromStart.lastIndexOf("}");
+        const lastArr = fromStart.lastIndexOf("]");
+        const end = Math.max(lastObj, lastArr);
+        if (end < 0) return fromStart;
+        return fromStart.slice(0, end + 1).trim();
+      }
+
+      function buildRepairCandidates(input) {
+        const out = [];
+        const seen = new Set();
+        const add = (v) => {
+          const s = String(v ?? "").trim();
+          if (!s || seen.has(s)) return;
+          seen.add(s);
+          out.push(s);
+        };
+
+        const base = String(input ?? "").trim();
+        add(base);
+        add(removeTrailingCommas(base));
+        add(quoteUnquotedPropertyNames(removeTrailingCommas(base)));
+        add(closeTruncatedJson(base));
+        add(removeTrailingCommas(closeTruncatedJson(base)));
+        add(quoteUnquotedPropertyNames(removeTrailingCommas(closeTruncatedJson(base))));
+
+        return out;
+      }
+
+      function removeTrailingCommas(s) {
+        return String(s ?? "").replace(/,\s*([}\]])/g, "$1");
+      }
+
+      function quoteUnquotedPropertyNames(s) {
+        return String(s ?? "").replace(
+          /([{,]\s*)([A-Za-z_$][A-Za-z0-9_$-]*)(\s*:)/g,
+          '$1"$2"$3'
+        );
+      }
+
+      function closeTruncatedJson(s) {
+        const src = String(s ?? "");
+        const stack = [];
+        let inString = false;
+        let escaped = false;
+
+        for (let i = 0; i < src.length; i++) {
+          const ch = src[i];
+          if (inString) {
+            if (escaped) {
+              escaped = false;
+            } else if (ch === "\\") {
+              escaped = true;
+            } else if (ch === '"') {
+              inString = false;
+            }
+            continue;
+          }
+          if (ch === '"') {
+            inString = true;
+            continue;
+          }
+          if (ch === "{") stack.push("}");
+          else if (ch === "[") stack.push("]");
+          else if ((ch === "}" || ch === "]") && stack.length && stack[stack.length - 1] === ch) stack.pop();
+        }
+
+        const closeString = inString ? '"' : "";
+        return src + closeString + stack.reverse().join("");
+      }
+
+      function fillSelect(sel, values, withAll) {
+        if (!sel || !Array.isArray(values)) return;
+        const cur = sel.value;
+        sel.innerHTML = "";
+        if (withAll) {
+          const o = document.createElement("option");
+          o.value = "";
+          o.textContent = "All";
+          sel.appendChild(o);
+        }
+        values.forEach((v) => {
+          const o = document.createElement("option");
+          o.value = v;
+          o.textContent = v;
+          sel.appendChild(o);
+        });
+        if (values.includes(cur)) sel.value = cur;
+      }
+
+      function refreshFilterOptions() {
+        const cats = [...new Set(allRows.map((r) => r.category).filter(Boolean))].sort();
+        const banks = [...new Set(allRows.map((r) => r.bank).filter(Boolean))].sort();
+        const acctTypes = [...new Set(allRows.map((r) => r.accountType).filter(Boolean))].sort();
+        fillSelect(fCategory, cats.length ? cats : getCategories(), true);
+        fillSelect(fBank, banks, true);
+        fillSelect(fAccountType, acctTypes.length ? acctTypes : ACCOUNT_TYPES, true);
+      }
+
+      function rowMatches(r) {
+        const q = (fSearch.value || "").trim().toLowerCase();
+        if (q) {
+          const blob = [
+            r.date,
+            r.description,
+            r.payee,
+            r.bank,
+            r.category,
+            r.accountType,
+            r.accountLast4,
+            r.moneyIn,
+            r.moneyOut,
+          ]
+            .map((x) => (x == null ? "" : String(x)))
+            .join(" ")
+            .toLowerCase();
+          if (!blob.includes(q)) return false;
+        }
+        if (fCategory.value && r.category !== fCategory.value) return false;
+        if (fBank.value && r.bank !== fBank.value) return false;
+        if (fAccountType.value && r.accountType !== fAccountType.value) return false;
+        return true;
+      }
+
+      function renderTable() {
+        const rows = allRows.filter(rowMatches);
+        tbody.innerHTML = "";
+        if (!rows.length) {
+          const tr = document.createElement("tr");
+          tr.innerHTML =
+            '<td colspan="9" class="empty">' +
+            (allRows.length ? "No rows match filters." : "Process at least one PDF to see rows here.") +
+            "</td>";
+          tbody.appendChild(tr);
+          meta.textContent = allRows.length
+            ? `${allRows.length} total · ${rows.length} shown after filters`
+            : "No transactions yet.";
+          btnCsv.disabled = !allRows.length;
+          return;
+        }
+        for (const r of rows) {
+          const tr = document.createElement("tr");
+          const fmt = (n) => {
+            const v = typeof n === "number" && Number.isFinite(n) ? n : parseFloat(String(n ?? "").replace(/,/g, "")) || 0;
+            return Number.isFinite(v) ? v.toFixed(2) : "0.00";
+          };
+          tr.innerHTML = `
+            <td>${escapeHtml(r.date)}</td>
+            <td>${escapeHtml(r.description)}</td>
+            <td>${escapeHtml(r.payee)}</td>
+            <td class="amount">${escapeHtml(fmt(r.moneyIn))}</td>
+            <td class="amount">${escapeHtml(fmt(r.moneyOut))}</td>
+            <td>${escapeHtml(r.category)}</td>
+            <td>${escapeHtml(r.accountType)}</td>
+            <td>${escapeHtml(r.bank)}</td>
+            <td>${escapeHtml(r.accountLast4)}</td>`;
+          tbody.appendChild(tr);
+        }
+        meta.textContent = `${allRows.length} total · ${rows.length} shown after filters`;
+        btnCsv.disabled = !allRows.length;
+      }
+
+      function escapeHtml(s) {
+        return String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function csvEscape(val) {
+        const s = String(val ?? "");
+        if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+        return s;
+      }
+
+      function downloadCsv() {
+        const headers = [
+          "Date",
+          "Description",
+          "Payee",
+          "Money In",
+          "Money Out",
+          "Category",
+          "Account Type",
+          "Bank",
+          "Account Last 4",
+        ];
+        const lines = [headers.join(",")];
+        function csvMoney(v) {
+          const n = typeof v === "number" && Number.isFinite(v) ? v : parseFloat(String(v ?? "").replace(/,/g, "")) || 0;
+          return (Number.isFinite(n) ? n : 0).toFixed(2);
+        }
+        for (const r of allRows) {
+          lines.push(
+            [
+              csvEscape(r.date),
+              csvEscape(r.description),
+              csvEscape(r.payee),
+              csvEscape(csvMoney(r.moneyIn)),
+              csvEscape(csvMoney(r.moneyOut)),
+              csvEscape(r.category),
+              csvEscape(r.accountType),
+              csvEscape(r.bank),
+              csvEscape(r.accountLast4),
+            ].join(",")
+          );
+        }
+        const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "bank-transactions.csv";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+
+      async function callAnthropicPdf(apiKey, base64Pdf, filename, extractionPrompt) {
+        const body = {
+          model: MODEL,
+          max_tokens: 32000,
+          temperature: 0,
+          messages: [
+            {
+              role: "user",
+              content: [
+                {
+                  type: "document",
+                  source: {
+                    type: "base64",
+                    media_type: "application/pdf",
+                    data: base64Pdf,
+                  },
+                },
+                {
+                  type: "text",
+                  text:
+                    extractionPrompt +
+                    `\n\nThe PDF filename is "${filename}" (hint only; content is authoritative).`,
+                },
+              ],
+            },
+          ],
+        };
+
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "anthropic-version": "2023-06-01",
+            "x-api-key": apiKey,
+            "anthropic-dangerous-direct-browser-access": "true",
+          },
+          body: JSON.stringify(body),
+        });
+
+        const text = await res.text();
+        if (!res.ok) {
+          let detail = text;
+          try {
+            const j = JSON.parse(text);
+            detail = j.error?.message || text;
+          } catch (_) {}
+          throw new Error(detail || res.statusText);
+        }
+
+        const data = JSON.parse(text);
+        const blocks = Array.isArray(data.content) ? data.content : [];
+        const block = blocks.find((c) => c && typeof c === "object" && c.type === "text");
+        const rawText = block && block.text != null ? block.text : "";
+        const textOut = typeof rawText === "string" ? rawText : String(rawText);
+        if (!textOut.trim()) throw new Error("No text content in API response");
+        return parseJsonFromAssistant(textOut);
+      }
+
+      function inferAccountTypeFromCategory(category) {
+        if (BUSINESS_ACCOUNT_CATEGORIES.includes(category)) return "Business";
+        if (PERSONAL_ACCOUNT_CATEGORIES.includes(category)) return "Personal";
+        return null;
+      }
+
+      function parseStatementAmount(raw) {
+        if (raw == null || raw === "") return 0;
+        if (typeof raw === "number" && Number.isFinite(raw)) return raw;
+        let s = String(raw).trim();
+        if (/^\(.*\)$/.test(s)) s = s.slice(1, -1);
+        s = s.replace(/[$£€\s]/g, "").replace(/,/g, "");
+        const n = parseFloat(s);
+        return Number.isFinite(n) ? n : 0;
+      }
+
+      function isCreditCardPaymentDescription(description) {
+        const d = String(description ?? "").toLowerCase();
+        if (!/\S/.test(d)) return false;
+        return (
+          d.includes("payment to chase card") ||
+          d.includes("payment to card") ||
+          d.includes("chase card") ||
+          d.includes("credit card")
+        );
+      }
+
+      /**
+       * Description + transaction type → category hints (must be strings in CATEGORIES).
+       * General and Audit share the same vocabulary; mode argument is ignored but kept for call-site compatibility.
+       */
+      function inferDescriptionCategory(description, mode, txType) {
+        const d = String(description ?? "").toUpperCase();
+        if (!/\S/.test(d)) return null;
+        if (isCreditCardPaymentDescription(description)) {
+          return "Credit Card Payment";
+        }
+        const isCredit = /credit/i.test(String(txType ?? ""));
+        const isDebit = /debit/i.test(String(txType ?? ""));
+
+        if (/\bZELLE\b/.test(d)) {
+          if (
+            /\b(PAYROLL|SALARY|WAGE|OWNER\s*DRAW|\bDRAW\b|DISTRIBUTION|DIVIDEND|BONUS|COMMISSION|REIMBURSEMENT)\b/.test(d)
+          ) {
+            return "Salary";
+          }
+          return "Zelle Transfer";
+        }
+        if (/ONLINE\s+TRANSFER\s+FROM\s+CHK|INTERNAL\s+TRANSFER|TRANSFER\s+FROM/.test(d)) {
+          return "Savings";
+        }
+        if (/\bACORNS\b/.test(d)) {
+          return "Savings";
+        }
+
+        if (/\bDEPOSIT\b/.test(d) && /(?:^|[^\w-])ATM\b/.test(d)) {
+          return "Cash Deposit";
+        }
+
+        if (
+          /\bWIRE\s+TYPE:\s*WIRE\s+IN\b/.test(d) ||
+          /\bWIRE\s+TYPE:\s*WIREIN\b/.test(d) ||
+          /\b(WIRE\s+IN\b|INCOMING\s+WIRE|INCOMING\s+FED\s+WIRE|FED\s+WIRE\s+CREDIT|INTL\s+WIRE\s+IN|WIRE\s+RECEIVED)\b/.test(d)
+        ) {
+          return "Wire In";
+        }
+        if (
+          /\bWIRE\s+TYPE:\s*WIRE\s+OUT\b/.test(d) ||
+          /\bWIRE\s+TYPE:\s*WIREOUT\b/.test(d) ||
+          /\b(WIRE\s+OUT\b|OUTGOING\s+WIRE|OUTGOING\s+FED\s+WIRE|INTL\s+WIRE\s+OUT)\b/.test(d)
+        ) {
+          if (/\b(SUPPLIER|VENDOR|INVOICE|BILL\s+PAY|ACH\s+DEBIT\s+TO|PAYMENT\s+TO)\b/.test(d)) {
+            return "Repayment";
+          }
+          return "Wire Out";
+        }
+
+        if (/\bWIRE\b/.test(d)) {
+          if (isCredit && !isDebit) return "Wire In";
+          if (isDebit && !isCredit) {
+            if (/\b(SUPPLIER|VENDOR|INVOICE|BILL\s+PAY)\b/.test(d)) return "Repayment";
+            return "Wire Out";
+          }
+        }
+
+        if (/\bMOBILE\s+CHECK\s+DEPOSIT\b|\bMOBILE\s+DEPOSIT\b/.test(d)) {
+          return null;
+        }
+        if (/\bATM\s+(WITHDRAWAL|WITHDRWL|WD)\b|\bATM\s+CASH\b|\bCASH\s+WITHDRAWAL\b/.test(d)) {
+          return "Withdrawal";
+        }
+        if (
+          /\b(OVERDRAFT|OD\s+ADVANCE|NSF|RETURNED\s+ITEM|MONTHLY\s+MAINT|MAINTENANCE\s+FEE|SERVICE\s+CHARGE|ACCT?\s+FEE|WIRE\s+FEE|STOP\s+PAY)\b/.test(
+            d
+          )
+        ) {
+          return "Bank Fee";
+        }
+        return null;
+      }
+
+      function isAtmCashDepositDescription(description) {
+        const d = String(description ?? "");
+        if (!/\bDEPOSIT\b/i.test(d)) return false;
+        return /(?:^|[^\w-])ATM\b/i.test(d);
+      }
+
+      function normalizeRow(t, fallbackBank, fallbackLast4, extractMode) {
+        if (t == null || typeof t !== "object" || Array.isArray(t)) {
+          return null;
+        }
+        const mode = extractMode === undefined || extractMode === null ? getMode() : extractMode;
+        const cats = CATEGORIES;
+        const rawCat = String(t.category ?? "").trim();
+        let category = cats.includes(rawCat) ? rawCat : "Other";
+        const LEGACY_CATEGORY_MAP = {
+          "Meals & Entertainment": "Food & Dining",
+          "Personal Shopping": "Shopping",
+          "Auto & Transport": "Transportation",
+          "Gas & Transport": "Gas",
+          "Health & Pharmacy": "Health",
+          "Travel & Accommodation": "Travel",
+          "Software & Subscriptions": "Software Subscription",
+          "Office & Operations": "Workspace & Networking",
+          "Bank Fees": "Bank Fee",
+          "Supplier Payment": "Repayment",
+          "Owner/Payroll Distribution": "Salary",
+          "Internal Transfer": "Savings",
+          "Investments": "Savings",
+        };
+        if (LEGACY_CATEGORY_MAP[rawCat] && cats.includes(LEGACY_CATEGORY_MAP[rawCat])) {
+          category = LEGACY_CATEGORY_MAP[rawCat];
+        }
+        if (rawCat === "Intercompany Transfer") {
+          const wz = inferDescriptionCategory(String(t.description ?? ""), mode, t.type);
+          category = wz && cats.includes(wz) ? wz : "Wire In";
+        }
+        const hinted = inferDescriptionCategory(String(t.description ?? ""), mode, t.type);
+        if (hinted && cats.includes(hinted)) category = hinted;
+        if (cats.includes("Cash Deposit") && isAtmCashDepositDescription(String(t.description ?? ""))) {
+          category = "Cash Deposit";
+        }
+        if (isCreditCardPaymentDescription(String(t.description ?? ""))) {
+          category = "Credit Card Payment";
+        }
+        if (!cats.includes(category)) category = "Other";
+        const rawAt = String(t.accountType ?? "").trim().toLowerCase();
+        let accountType = rawAt === "business" ? "Business" : rawAt === "personal" ? "Personal" : "";
+        if (accountType !== "Business" && accountType !== "Personal") {
+          accountType = inferAccountTypeFromCategory(category) || "Personal";
+        }
+        const rawAmt = parseStatementAmount(t.amount);
+        const absAmt = Math.abs(rawAmt);
+        const typeStr = String(t.type ?? "").trim();
+        const isCredit = /credit/i.test(typeStr);
+        const isDebit = /debit/i.test(typeStr);
+        let moneyIn = 0;
+        let moneyOut = 0;
+        if (isCredit && !isDebit) moneyIn = absAmt;
+        else if (isDebit && !isCredit) moneyOut = absAmt;
+        else if (rawAmt > 0) moneyIn = absAmt;
+        else if (rawAmt < 0) moneyOut = absAmt;
+        else {
+          moneyIn = 0;
+          moneyOut = 0;
+        }
+        if (!Number.isFinite(moneyIn) || moneyIn < 0) moneyIn = 0;
+        if (!Number.isFinite(moneyOut) || moneyOut < 0) moneyOut = 0;
+        const bank = String(t.bank || fallbackBank || "Unknown").trim() || "Unknown";
+        let payee = String(t.payee ?? "").trim();
+        if (!payee) payee = bank;
+        return {
+          date: String(t.date ?? "").trim(),
+          description: String(t.description ?? "").trim(),
+          payee,
+          moneyIn,
+          moneyOut,
+          category,
+          accountType,
+          bank,
+          accountLast4: String(t.accountLast4 ?? fallbackLast4 ?? "").replace(/\D/g, "").slice(-4),
+        };
+      }
+
+      async function processQueue() {
+        const apiKey = apiKeyEl.value.trim();
+        if (!apiKey) {
+          log("Add your Anthropic API key first.", "err");
+          return;
+        }
+        if (!queue.length) {
+          log("Add at least one PDF.", "err");
+          return;
+        }
+
+        btnProcess.disabled = true;
+        clearLog();
+        log("Starting…");
+
+        const merged = [];
+
+        for (let i = 0; i < queue.length; i++) {
+          const file = queue[i];
+          const modeNow = getMode();
+          if (i === 0) {
+            log(`API category mode: ${modeNow === MODE_AUDIT ? "Audit" : "General"}`);
+          }
+          log(`Processing (${i + 1}/${queue.length}): ${file.name}`);
+          try {
+            const buf = await file.arrayBuffer();
+            if (buf.byteLength > 30 * 1024 * 1024) {
+              throw new Error("PDF too large for a single request (try under ~30 MB).");
+            }
+            const b64 = arrayBufferToBase64(buf);
+            const extractionPrompt = buildExtractionPrompt(modeNow);
+            const parsed = await callAnthropicPdf(apiKey, b64, file.name, extractionPrompt);
+            const fb = parsed.bank || "Unknown";
+            const fl = String(parsed.accountLast4 || "").replace(/\D/g, "").slice(-4);
+            const txs = Array.isArray(parsed.transactions) ? parsed.transactions : [];
+            for (const t of txs) {
+              const row = normalizeRow(t, fb, fl, modeNow);
+              if (row) merged.push(row);
+            }
+            log(`Done: ${file.name} → ${txs.length} transaction(s)`, "ok");
+          } catch (e) {
+            log(`Error on ${file.name}: ${e.message || e}`, "err");
+          }
+        }
+
+        allRows = merged;
+        refreshFilterOptions();
+        renderTable();
+        btnProcess.disabled = false;
+        log(merged.length ? `Finished. ${merged.length} total rows.` : "No rows extracted.", merged.length ? "ok" : "err");
+      }
+
+      function updateQueueUi() {
+        btnProcess.disabled = !queue.length;
+        if (queue.length) {
+          log(`Queued ${queue.length} file(s). Click Extract when ready.`);
+        }
+      }
+
+      dropzone.addEventListener("click", () => fileInput.click());
+      dropzone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+
+      ["dragenter", "dragover"].forEach((ev) => {
+        dropzone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropzone.classList.add("dragover");
+        });
+      });
+      ["dragleave", "drop"].forEach((ev) => {
+        dropzone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropzone.classList.remove("dragover");
+        });
+      });
+
+      dropzone.addEventListener("drop", (e) => {
+        const files = [...(e.dataTransfer?.files || [])].filter((f) => /\.pdf$/i.test(f.name));
+        if (files.length) {
+          queue.push(...files);
+          clearLog();
+          updateQueueUi();
+        }
+      });
+
+      fileInput.addEventListener("change", () => {
+        const files = [...fileInput.files].filter((f) => /\.pdf$/i.test(f.name));
+        if (files.length) {
+          queue.push(...files);
+          clearLog();
+          updateQueueUi();
+        }
+        fileInput.value = "";
+      });
+
+      btnProcess.addEventListener("click", () => processQueue());
+      btnClear.addEventListener("click", () => {
+        queue = [];
+        clearLog();
+        updateQueueUi();
+      });
+      btnCsv.addEventListener("click", () => downloadCsv());
+      btnResetFilters.addEventListener("click", () => {
+        fSearch.value = "";
+        fCategory.value = "";
+        fBank.value = "";
+        fAccountType.value = "";
+        renderTable();
+      });
+
+      [fSearch, fCategory, fBank, fAccountType].forEach((el) => el.addEventListener("input", renderTable));
+      [fCategory, fBank, fAccountType].forEach((el) => el.addEventListener("change", renderTable));
+
+      const KEY_SESSION = "anthropic_api_key_session";
+      if (sessionStorage.getItem(KEY_SESSION)) {
+        apiKeyEl.value = sessionStorage.getItem(KEY_SESSION);
+        rememberKeyEl.checked = true;
+      }
+
+      apiKeyEl.addEventListener("change", () => {
+        if (rememberKeyEl.checked) {
+          sessionStorage.setItem(KEY_SESSION, apiKeyEl.value.trim());
+        } else {
+          sessionStorage.removeItem(KEY_SESSION);
+        }
+      });
+      rememberKeyEl.addEventListener("change", () => {
+        if (rememberKeyEl.checked) {
+          sessionStorage.setItem(KEY_SESSION, apiKeyEl.value.trim());
+        } else {
+          sessionStorage.removeItem(KEY_SESSION);
+        }
+      });
+
+      function remapCategoriesForMode(prevMode, nextMode) {
+        if (!allRows.length || prevMode === nextMode) return;
+        allRows = allRows.map((r) => {
+          const category = CATEGORIES.includes(r.category) ? r.category : "Other";
+          const accountType = inferAccountTypeFromCategory(category) || "Personal";
+          return { ...r, category, accountType };
+        });
+      }
+
+      modeSelect.addEventListener("change", () => {
+        const next = modeSelect.value;
+        const prev = lastCategoryMode;
+        remapCategoriesForMode(prev, next);
+        lastCategoryMode = next;
+        refreshFilterOptions();
+        renderTable();
+      });
+
+      fillSelect(fCategory, getCategories(), true);
+      fillSelect(fBank, [], true);
+      fillSelect(fAccountType, ACCOUNT_TYPES, true);
+    })();
+  </script>
+</body>
+</html>
